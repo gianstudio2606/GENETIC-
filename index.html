@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Genetic Mobile | Cyber Dashboard</title>
+    
+    <!-- Tailwind CSS + Google Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <!-- Chart.js untuk grafik -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0f;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        
+        /* Neon glow effects */
+        .neon-glow {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5), 0 0 30px rgba(59, 130, 246, 0.2);
+        }
+        
+        .neon-text {
+            text-shadow: 0 0 10px rgba(59, 130, 246, 0.8), 0 0 20px rgba(59, 130, 246, 0.4);
+        }
+        
+        .neon-border {
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.2), inset 0 0 10px rgba(59, 130, 246, 0.05);
+        }
+        
+        .card-cyber {
+            background: rgba(17, 24, 39, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 15px rgba(59, 130, 246, 0.1);
+            border-radius: 16px;
+        }
+        
+        .glow-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #3b82f6;
+            box-shadow: 0 0 10px #3b82f6, 0 0 20px #3b82f6;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; box-shadow: 0 0 10px #3b82f6, 0 0 20px #3b82f6; }
+            50% { opacity: 0.7; box-shadow: 0 0 5px #3b82f6, 0 0 10px #3b82f6; }
+            100% { opacity: 1; box-shadow: 0 0 10px #3b82f6, 0 0 20px #3b82f6; }
+        }
+        
+        .bottom-nav-item {
+            transition: all 0.2s ease;
+        }
+        
+        .bottom-nav-item.active {
+            color: #3b82f6;
+            text-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0a0f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-[#0a0a0f] text-white min-h-screen">
+
+    <!-- Main Container -->
+    <div id="app" class="max-w-md mx-auto relative min-h-screen bg-[#0a0a0f]">
+        
+        <!-- Login Screen -->
+        <div id="loginScreen" class="flex flex-col items-center justify-center min-h-screen p-6">
+            <div class="w-full max-w-sm">
+                <div class="text-center mb-8">
+                    <div class="text-6xl mb-4">🧬</div>
+                    <h1 class="font-orbitron text-4xl font-bold neon-text mb-2">GENETIC</h1>
+                    <p class="text-blue-400 font-orbitron text-sm tracking-widest">MOBILE DASHBOARD</p>
+                </div>
+                
+                <div class="card-cyber p-6 space-y-4">
+                    <div>
+                        <label class="block text-sm text-blue-300 mb-1">Email</label>
+                        <input type="email" id="emailInput" placeholder="user@genetic.io" 
+                               class="w-full bg-gray-900 border border-blue-500/30 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-blue-300 mb-1">Password</label>
+                        <input type="password" id="passwordInput" placeholder="••••••••" 
+                               class="w-full bg-gray-900 border border-blue-500/30 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-400">
+                    </div>
+                    <button id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 rounded-lg transition-all duration-300 neon-glow font-orbitron tracking-wider">
+                        LOGIN
+                    </button>
+                    <p class="text-xs text-gray-400 text-center">Demo: demo@genetic.io / password</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Screen -->
+        <div id="dashboardScreen" class="hidden flex flex-col min-h-screen pb-20">
+            
+            <!-- Top Bar -->
+            <div class="sticky top-0 z-20 bg-[#0a0a0f]/90 backdrop-blur-md border-b border-blue-500/20 p-4 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <div class="glow-dot"></div>
+                    <h1 class="font-orbitron text-xl font-bold neon-text">GENETIC</h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span id="currentTime" class="font-orbitron text-sm text-blue-300"></span>
+                    <button id="logoutBtn" class="text-red-400 hover:text-red-300 text-sm">Logout</button>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4 fade-in">
+                
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="card-cyber p-4 text-center">
+                        <p class="text-gray-400 text-xs">Total Devices</p>
+                        <p id="totalDevices" class="text-3xl font-bold text-blue-400 font-orbitron">0</p>
+                    </div>
+                    <div class="card-cyber p-4 text-center">
+                        <p class="text-gray-400 text-xs">Active Now</p>
+                        <p id="activeDevices" class="text-3xl font-bold text-green-400 font-orbitron">0</p>
+                    </div>
+                </div>
+
+                <!-- Prayer Times -->
+                <div class="card-cyber p-4">
+                    <h3 class="text-sm text-blue-300 font-orbitron mb-3">⏱️ WAKTU SHALAT</h3>
+                    <div class="grid grid-cols-5 gap-2 text-center text-xs">
+                        <div><span class="text-gray-400 block">Subuh</span><span id="prayerFajr" class="text-white font-semibold">04:32</span></div>
+                        <div><span class="text-gray-400 block">Dzuhur</span><span id="prayerDhuhr" class="text-white font-semibold">11:52</span></div>
+                        <div><span class="text-gray-400 block">Ashar</span><span id="prayerAsr" class="text-white font-semibold">15:08</span></div>
+                        <div><span class="text-gray-400 block">Maghrib</span><span id="prayerMaghrib" class="text-white font-semibold">17:52</span></div>
+                        <div><span class="text-gray-400 block">Isya</span><span id="prayerIsha" class="text-white font-semibold">19:02</span></div>
+                    </div>
+                </div>
+
+                <!-- Sync Status -->
+                <div class="card-cyber p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-2 h-2 rounded-full bg-green-400 shadow-[0_0_10px_#4ade80]"></div>
+                        <span class="text-sm">Sinkronisasi Aktif</span>
+                    </div>
+                    <span id="lastSync" class="text-xs text-gray-400">Baru saja</span>
+                </div>
+
+                <!-- Battery Chart -->
+                <div class="card-cyber p-4">
+                    <h3 class="text-sm text-blue-300 font-orbitron mb-3">📊 Penggunaan Baterai</h3>
+                    <canvas id="batteryChart" height="100"></canvas>
+                </div>
+
+                <!-- Device List -->
+                <div>
+                    <h3 class="text-sm text-blue-300 font-orbitron mb-3 flex items-center gap-2">
+                        📱 PERANGKAT ANDA
+                        <button id="addDeviceBtn" class="text-xs bg-blue-600 px-2 py-1 rounded-md hover:bg-blue-500">+ Tambah</button>
+                    </h3>
+                    <div id="deviceList" class="space-y-3">
+                        <!-- Devices will be rendered here -->
+                    </div>
+                </div>
+
+                <!-- Activity Log -->
+                <div class="card-cyber p-4">
+                    <h3 class="text-sm text-blue-300 font-orbitron mb-3">📋 Riwayat Aktivitas</h3>
+                    <div id="activityLog" class="space-y-2 text-xs text-gray-300 max-h-32 overflow-y-auto">
+                        <!-- Activity items -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation -->
+            <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-[#0a0a0f]/95 backdrop-blur-md border-t border-blue-500/20 flex justify-around py-3 z-20">
+                <button class="bottom-nav-item active flex flex-col items-center gap-1 text-blue-400" data-tab="dashboard">
+                    <span>🏠</span><span class="text-[10px]">Home</span>
+                </button>
+                <button class="bottom-nav-item flex flex-col items-center gap-1 text-gray-500" data-tab="devices">
+                    <span>📱</span><span class="text-[10px]">Devices</span>
+                </button>
+                <button class="bottom-nav-item flex flex-col items-center gap-1 text-gray-500" data-tab="share">
+                    <span>📤</span><span class="text-[10px]">Share</span>
+                </button>
+                <button class="bottom-nav-item flex flex-col items-center gap-1 text-gray-500" data-tab="profile">
+                    <span>👤</span><span class="text-[10px]">Profile</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Device Detail Modal -->
+        <div id="deviceDetailModal" class="hidden fixed inset-0 bg-black/80 z-30 flex items-end justify-center max-w-md mx-auto">
+            <div class="bg-[#111827] w-full rounded-t-3xl p-6 border-t border-blue-500/30 neon-border max-h-[80vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-orbitron text-lg text-blue-400">Detail Perangkat</h2>
+                    <button id="closeDetailModal" class="text-gray-400 text-2xl">&times;</button>
+                </div>
+                <div id="deviceDetailContent" class="space-y-4">
+                    <!-- Dynamic content -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Share Screen Modal -->
+        <div id="shareModal" class="hidden fixed inset-0 bg-black/80 z-30 flex items-center justify-center max-w-md mx-auto">
+            <div class="bg-[#111827] w-11/12 rounded-2xl p-6 border border-blue-500/30 neon-border">
+                <h2 class="font-orbitron text-lg text-blue-400 mb-4">Pilih Perangkat untuk Share</h2>
+                <div id="shareDeviceList" class="space-y-2 mb-4">
+                    <!-- Device selection for sharing -->
+                </div>
+                <button id="closeShareModal" class="w-full bg-gray-800 text-white py-2 rounded-lg">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // FIREBASE CONFIG - PUNYAMU
+        // ============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCPIcU9ZCxbxfdoRtTlTAmeuGBjMqWy1ow",
+            authDomain: "genetic-mobile.firebaseapp.com",
+            databaseURL: "https://genetic-mobile-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "genetic-mobile",
+            storageBucket: "genetic-mobile.firebasestorage.app",
+            messagingSenderId: "726516674484",
+            appId: "1:726516674484:web:4a86e74185106ef0304ce1",
+            measurementId: "G-GL2077WLNC"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        // State
+        let currentUser = null;
+        let devices = [];
+        let deviceListeners = [];
+
+        // DOM Elements
+        const loginScreen = document.getElementById('loginScreen');
+        const dashboardScreen = document.getElementById('dashboardScreen');
+        const loginBtn = document.getElementById('loginBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const emailInput = document.getElementById('emailInput');
+        const passwordInput = document.getElementById('passwordInput');
+        const deviceList = document.getElementById('deviceList');
+        const activityLog = document.getElementById('activityLog');
+        const deviceDetailModal = document.getElementById('deviceDetailModal');
+        const deviceDetailContent = document.getElementById('deviceDetailContent');
+        const closeDetailModal = document.getElementById('closeDetailModal');
+        const shareModal = document.getElementById('shareModal');
+        const shareDeviceList = document.getElementById('shareDeviceList');
+        const closeShareModal = document.getElementById('closeShareModal');
+        const addDeviceBtn = document.getElementById('addDeviceBtn');
+
+        // Clock update
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Prayer times (demo - bisa diganti API)
+        function setPrayerTimes() {
+            document.getElementById('prayerFajr').textContent = '04:32';
+            document.getElementById('prayerDhuhr').textContent = '11:52';
+            document.getElementById('prayerAsr').textContent = '15:08';
+            document.getElementById('prayerMaghrib').textContent = '17:52';
+            document.getElementById('prayerIsha').textContent = '19:02';
+        }
+        setPrayerTimes();
+
+        // Login
+        loginBtn.addEventListener('click', async () => {
+            const email = emailInput.value || 'demo@genetic.io';
+            const password = passwordInput.value || 'password';
+            
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+            } catch (error) {
+                try {
+                    await auth.createUserWithEmailAndPassword(email, password);
+                } catch (e) {
+                    alert('Gunakan demo: demo@genetic.io / password');
+                }
+            }
+        });
+
+        // Logout
+        logoutBtn.addEventListener('click', () => {
+            auth.signOut();
+        });
+
+        // Auth state observer
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                currentUser = user;
+                loginScreen.classList.add('hidden');
+                dashboardScreen.classList.remove('hidden');
+                loadUserDevices();
+                addActivity('Login berhasil');
+                document.getElementById('lastSync').textContent = 'Baru saja';
+            } else {
+                currentUser = null;
+                loginScreen.classList.remove('hidden');
+                dashboardScreen.classList.add('hidden');
+                deviceListeners.forEach(ref => ref.off());
+                deviceListeners = [];
+                devices = [];
+                renderDevices();
+            }
+        });
+
+        // Load user devices
+        function loadUserDevices() {
+            if (!currentUser) return;
+            
+            const devicesRef = database.ref(`users/${currentUser.uid}/devices`);
+            deviceListeners.push(devicesRef);
+            
+            devicesRef.on('value', (snapshot) => {
+                devices = [];
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    Object.keys(data).forEach(key => {
+                        devices.push({ id: key, ...data[key] });
+                    });
+                }
+                renderDevices();
+                updateStats();
+                updateBatteryChart();
+            });
+        }
+
+        // Add sample device
+        addDeviceBtn.addEventListener('click', () => {
+            if (!currentUser) return;
+            
+            const deviceId = 'device_' + Date.now();
+            const newDevice = {
+                name: 'Xiaomi 14 Pro',
+                androidVersion: '14 HyperOS',
+                battery: Math.floor(Math.random() * 100),
+                status: Math.random() > 0.3 ? 'online' : 'offline',
+                ram: '8 GB / 12 GB',
+                storage: '128 GB / 256 GB',
+                internetStatus: 'WiFi',
+                location: { lat: -6.2088 + (Math.random() * 0.1 - 0.05), lng: 106.8456 + (Math.random() * 0.1 - 0.05) },
+                lastSync: new Date().toISOString(),
+                owner: currentUser.uid
+            };
+            
+            database.ref(`users/${currentUser.uid}/devices/${deviceId}`).set(newDevice);
+            addActivity(`Perangkat baru ditambahkan: ${newDevice.name}`);
+        });
+
+        // Render devices
+        function renderDevices() {
+            deviceList.innerHTML = devices.map(device => `
+                <div class="card-cyber p-3 cursor-pointer hover:bg-gray-800/50 transition-all duration-200" onclick="openDeviceDetail('${device.id}')">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="font-semibold text-white">${device.name}</p>
+                            <p class="text-xs text-gray-400">Android ${device.androidVersion}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs ${device.status === 'online' ? 'text-green-400' : 'text-red-400'}">
+                                ${device.status === 'online' ? '🟢 Online' : '🔴 Offline'}
+                            </span>
+                            <span class="text-xs text-blue-300">🔋 ${device.battery}%</span>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex gap-4 text-xs text-gray-400">
+                        <span>RAM: ${device.ram}</span>
+                        <span>Storage: ${device.storage}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Open device detail
+        window.openDeviceDetail = function(deviceId) {
+            const device = devices.find(d => d.id === deviceId);
+            if (!device) return;
+            
+            deviceDetailContent.innerHTML = `
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between"><span class="text-gray-400">Nama</span><span class="text-white">${device.name}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">Android</span><span class="text-white">${device.androidVersion}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">Status</span><span class="${device.status === 'online' ? 'text-green-400' : 'text-red-400'}">${device.status}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">Baterai</span><span class="text-blue-400">${device.battery}%</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">RAM</span><span class="text-white">${device.ram}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">Penyimpanan</span><span class="text-white">${device.storage}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">Internet</span><span class="text-white">${device.internetStatus || 'Tidak tersedia'}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">Lokasi</span><span class="text-white text-xs">${device.location ? device.location.lat.toFixed(4) + ', ' + device.location.lng.toFixed(4) : 'Tidak tersedia'}</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">Sinkronisasi</span><span class="text-white">${new Date(device.lastSync).toLocaleString('id-ID')}</span></div>
+                </div>
+                <button onclick="revokeDevice('${device.id}')" class="w-full mt-4 bg-red-600/20 text-red-400 border border-red-500/30 py-2 rounded-lg text-sm hover:bg-red-600/30">
+                    Cabut Akses Perangkat
+                </button>
+            `;
+            deviceDetailModal.classList.remove('hidden');
+        };
+
+        // Revoke device
+        window.revokeDevice = function(deviceId) {
+            if (!currentUser) return;
+            if (confirm('Yakin ingin mencabut akses perangkat ini?')) {
+                database.ref(`users/${currentUser.uid}/devices/${deviceId}`).remove();
+                deviceDetailModal.classList.add('hidden');
+                addActivity('Akses perangkat dicabut');
+            }
+        };
+
+        // Close modals
+        closeDetailModal.addEventListener('click', () => deviceDetailModal.classList.add('hidden'));
+        closeShareModal.addEventListener('click', () => shareModal.classList.add('hidden'));
+
+        // Share screen
+        document.querySelector('[data-tab="share"]').addEventListener('click', () => {
+            if (devices.length === 0) {
+                alert('Tidak ada perangkat untuk share');
+                return;
+            }
+            
+            shareDeviceList.innerHTML = devices.map(device => `
+                <button onclick="shareScreen('${device.id}')" class="w-full text-left p-3 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors flex justify-between items-center">
+                    <span>${device.name}</span>
+                    <span class="text-xs ${device.status === 'online' ? 'text-green-400' : 'text-red-400'}">${device.status}</span>
+                </button>
+            `).join('');
+            shareModal.classList.remove('hidden');
+        });
+
+        window.shareScreen = function(deviceId) {
+            const device = devices.find(d => d.id === deviceId);
+            if (device && device.status === 'online') {
+                alert(`Memulai share screen untuk ${device.name}...\n(Koneksi peer-to-peer disimulasikan)`);
+                shareModal.classList.add('hidden');
+                addActivity(`Share screen dimulai: ${device.name}`);
+            } else {
+                alert('Perangkat harus online untuk share screen');
+            }
+        };
+
+        // Bottom nav
+        document.querySelectorAll('.bottom-nav-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.bottom-nav-item').forEach(i => {
+                    i.classList.remove('active', 'text-blue-400');
+                    i.classList.add('text-gray-500');
+                });
+                this.classList.add('active', 'text-blue-400');
+                this.classList.remove('text-gray-500');
+            });
+        });
+
+        // Update stats
+        function updateStats() {
+            document.getElementById('totalDevices').textContent = devices.length;
+            document.getElementById('activeDevices').textContent = devices.filter(d => d.status === 'online').length;
+        }
+
+        // Battery chart
+        let batteryChart;
+        function updateBatteryChart() {
+            const ctx = document.getElementById('batteryChart')?.getContext('2d');
+            if (!ctx) return;
+            
+            const labels = devices.map(d => d.name.substring(0, 8));
+            const data = devices.map(d => d.battery || 0);
+            
+            if (batteryChart) batteryChart.destroy();
+            
+            batteryChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels.length ? labels : ['No Device'],
+                    datasets: [{
+                        label: 'Baterai (%)',
+                        data: data.length ? data : [0],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                        tension: 0.4,
+                        pointBackgroundColor: '#3b82f6',
+                        pointBorderColor: '#fff',
+                        pointRadius: 4,
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            max: 100, 
+                            grid: { color: 'rgba(59, 130, 246, 0.1)' },
+                            ticks: { color: '#9ca3af' }
+                        },
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: '#9ca3af' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Activity log
+        function addActivity(message) {
+            const time = new Date().toLocaleTimeString('id-ID');
+            const activityItem = document.createElement('div');
+            activityItem.className = 'flex justify-between text-xs py-1';
+            activityItem.innerHTML = `<span>${message}</span><span class="text-gray-500">${time}</span>`;
+            activityLog.prepend(activityItem);
+            
+            while (activityLog.children.length > 20) {
+                activityLog.removeChild(activityLog.lastChild);
+            }
+            
+            if (currentUser) {
+                database.ref(`users/${currentUser.uid}/activity`).push({
+                    message,
+                    timestamp: new Date().toISOString()
+                });
+            }
+        }
+
+        // Load activity on auth
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                const activityRef = database.ref(`users/${user.uid}/activity`).limitToLast(20);
+                activityRef.on('value', (snapshot) => {
+                    activityLog.innerHTML = '';
+                    if (snapshot.exists()) {
+                        const activities = [];
+                        snapshot.forEach(child => activities.push(child.val()));
+                        activities.reverse().forEach(act => {
+                            const time = new Date(act.timestamp).toLocaleTimeString('id-ID');
+                            const div = document.createElement('div');
+                            div.className = 'flex justify-between text-xs py-1';
+                            div.innerHTML = `<span>${act.message}</span><span class="text-gray-500">${time}</span>`;
+                            activityLog.appendChild(div);
+                        });
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
